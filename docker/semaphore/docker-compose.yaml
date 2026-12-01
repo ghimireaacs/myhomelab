@@ -48,6 +48,8 @@ services:
       - SEMAPHORE_COOKIE_HASH=${SEMAPHORE_COOKIE_HASH:?set SEMAPHORE_COOKIE_HASH in .env}
       - SEMAPHORE_COOKIE_ENCRYPTION=${SEMAPHORE_COOKIE_ENCRYPTION:?set SEMAPHORE_COOKIE_ENCRYPTION in .env}
       - SEMAPHORE_TOTP_SECRET=${SEMAPHORE_TOTP_SECRET:-}
+      # Sign in with Authentik (homelab-admins); password login stays on.
+      - 'SEMAPHORE_OIDC_PROVIDERS={"authentik":{"display_name":"Authentik","provider_url":"https://auth.${BASE_DOMAIN:?set BASE_DOMAIN in .env}/application/o/semaphore/","client_id":"${SEMAPHORE_OIDC_CLIENT_ID:?set SEMAPHORE_OIDC_CLIENT_ID in .env}","client_secret":"${SEMAPHORE_OIDC_CLIENT_SECRET:?set SEMAPHORE_OIDC_CLIENT_SECRET in .env}","redirect_url":"https://ansible.${BASE_DOMAIN}/api/auth/oidc/authentik/redirect","scopes":["openid","profile","email"],"username_claim":"preferred_username","name_claim":"name","email_claim":"email"}}'
       - TZ=Australia/Sydney
     deploy:
       resources:

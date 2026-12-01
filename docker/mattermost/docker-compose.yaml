@@ -32,6 +32,15 @@ services:
       - MM_SERVICESETTINGS_SITEURL=${MM_SITEURL}
       # Local mode lets mmctl administer over a unix socket (docker exec)
       - MM_SERVICESETTINGS_ENABLELOCALMODE=true
+      # Mail through the lab relay (docker/smtp-relay): plain SMTP, no login, LAN only
+      - MM_EMAILSETTINGS_SENDEMAILNOTIFICATIONS=true
+      - MM_EMAILSETTINGS_SMTPSERVER=${MAIL_RELAY_HOST:?set MAIL_RELAY_HOST in .env}
+      - MM_EMAILSETTINGS_SMTPPORT=25
+      - MM_EMAILSETTINGS_ENABLESMTPAUTH=false
+      - MM_EMAILSETTINGS_CONNECTIONSECURITY=
+      - MM_EMAILSETTINGS_FEEDBACKNAME=Homelab
+      - MM_EMAILSETTINGS_FEEDBACKEMAIL=${MAIL_FROM_ADDRESS:?set MAIL_FROM_ADDRESS in .env}
+      - MM_EMAILSETTINGS_REPLYTOADDRESS=${MAIL_FROM_ADDRESS}
     volumes:
       - mattermost_data:/mattermost/data
       - mattermost_config:/mattermost/config

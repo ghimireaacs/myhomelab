@@ -56,6 +56,12 @@ services:
       - TZ=Australia/Sydney
       - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:?set GRAFANA_ADMIN_PASSWORD in .env}
       - GF_SERVER_ROOT_URL=${GRAFANA_ROOT_URL:?set GRAFANA_ROOT_URL in .env}
+      # Mail through the lab relay (docker/smtp-relay): plain SMTP, no login, LAN only
+      - GF_SMTP_ENABLED=true
+      - GF_SMTP_HOST=${MAIL_RELAY_HOST:?set MAIL_RELAY_HOST in .env}:25
+      - GF_SMTP_FROM_ADDRESS=${MAIL_FROM_ADDRESS:?set MAIL_FROM_ADDRESS in .env}
+      - GF_SMTP_FROM_NAME=Homelab Grafana
+      - GF_SMTP_STARTTLS_POLICY=NoStartTLS
       - GF_AUTH_GENERIC_OAUTH_ENABLED=true
       - GF_AUTH_GENERIC_OAUTH_NAME=Authentik
       - GF_AUTH_GENERIC_OAUTH_SCOPES=openid email profile

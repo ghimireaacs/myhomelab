@@ -33,7 +33,19 @@ services:
       - PAPERLESS_CONSUMER_POLLING=1          # the inbox is on NFS: no inotify
       - PAPERLESS_CONSUMER_RECURSIVE=true
       - PAPERLESS_CONSUMER_SUBDIRS_AS_TAGS=true
+      # Per-person folders (owner:<name> tags) are set in docker-compose.override.yaml (gitignored)
       - PAPERLESS_FILENAME_FORMAT={document_type}/{created_year}/{title}
+      # Sign in with Authentik next to the password login; accounts are linked from Profile -> Connect
+      - PAPERLESS_APPS=allauth.socialaccount.providers.openid_connect
+      - PAPERLESS_SOCIALACCOUNT_PROVIDERS=${PAPERLESS_SOCIALACCOUNT_PROVIDERS:-}
+      - PAPERLESS_SOCIAL_AUTO_SIGNUP=false
+      - PAPERLESS_SOCIAL_ACCOUNT_SYNC_GROUPS=false
+      # Mail through the lab relay (docker/smtp-relay): plain SMTP, no login, LAN only
+      - PAPERLESS_EMAIL_HOST=${MAIL_RELAY_HOST:?set MAIL_RELAY_HOST in .env}
+      - PAPERLESS_EMAIL_PORT=25
+      - PAPERLESS_EMAIL_USE_TLS=false
+      - PAPERLESS_EMAIL_USE_SSL=false
+      - PAPERLESS_EMAIL_FROM=${MAIL_FROM_ADDRESS:?set MAIL_FROM_ADDRESS in .env}
     volumes:
       - ${PAPERLESS_DATA_PATH:?set PAPERLESS_DATA_PATH in .env}:/usr/src/paperless/data
       - ${PAPERLESS_MEDIA_PATH:?set PAPERLESS_MEDIA_PATH in .env}:/usr/src/paperless/media
@@ -54,7 +66,10 @@ services:
           memory: 256M
 
   tika:
-    image: apache/tika@sha256:b99f19c4fd76237dafe7d22f719b9bddfa9a449da687c597a41e2f6d9a595418
+    # 3.x on purpose: Tika 4 removed /tika/form/text, which Paperless 3.4 uses for Office
+    # files (every .docx failed with a 404 until 15 Nov 2026). Move to 4.x only with a
+    # Paperless release that supports it.
+    image: apache/tika:3.3.3.0@sha256:326b238b37904c94ff61fed87afe0af72e6a29fa715933b10af97b7d56f1d4cb
     container_name: paperless-tika
     restart: unless-stopped
     environment:

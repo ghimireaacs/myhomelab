@@ -24,13 +24,17 @@ http:
     glance:
       rule: "Host(`{{ $d }}`)"
       service: glance
+      middlewares: [authentik]
     dozzle:
       rule: "Host(`dozzle.{{ $d }}`)"
       service: dozzle
-      middlewares: [lan-only]
+      middlewares: [lan-only, authentik]
     infra:
+      # Retired 2 Dec 2026: hardware lives in the Lab Notebook. To restore the Hugo
+      # site, set service back to infra and drop the middleware.
       rule: "Host(`infra.{{ $d }}`)"
-      service: infra
+      service: noop@internal
+      middlewares: [infra-retired]
     mattermost:
       rule: "Host(`mattermost.{{ $d }}`)"
       service: mattermost
@@ -52,12 +56,18 @@ http:
     actual-budget:
       rule: "Host(`budget.{{ $d }}`)"
       service: actual-budget
+      # Authentik in front; Actual keeps its own password (the bank sync talks to the
+      # container directly, not through Traefik).
+      middlewares: [authentik]
     karakeep:
       rule: "Host(`karakeep.{{ $d }}`)"
       service: karakeep
     wiki:
+      # Retired 2 Dec 2026: the wiki is frozen, the Lab Notebook replaces it. To
+      # restore, set service back to wiki and middlewares to [authentik].
       rule: "Host(`wiki.{{ $d }}`)"
-      service: wiki
+      service: noop@internal
+      middlewares: [wiki-retired]
     paperless:
       rule: "Host(`paperless.{{ $d }}`)"
       service: paperless
@@ -84,7 +94,7 @@ http:
     ytdl:
       rule: "Host(`yt.{{ $d }}`)"
       service: ytdl
-      middlewares: [lan-only]
+      middlewares: [lan-only, authentik]
     immich:
       rule: "Host(`immich.{{ $d }}`)"
       service: immich
@@ -111,7 +121,7 @@ http:
     pihole:
       rule: "Host(`pihole.{{ $d }}`)"
       service: pihole
-      middlewares: [lan-only, pihole-admin-redirect]
+      middlewares: [lan-only, authentik, pihole-admin-redirect]
     truenas:
       rule: "Host(`truenas.{{ $d }}`)"
       service: truenas
@@ -136,21 +146,20 @@ http:
       rule: "Host(`syncthing.{{ $d }}`)"
       service: syncthing
       middlewares: [lan-only]
-    pnpt:
-      rule: "Host(`pnpt.{{ $d }}`)"
-      service: pnpt
-      middlewares: [lan-only]
     lab-notebook:
       rule: "Host(`lab.{{ $d }}`)"
       service: lab-notebook
       middlewares: [lan-only]
-    photo-notebook:
-      rule: "Host(`photo.{{ $d }}`)"
-      service: photo-notebook
-      middlewares: [lan-only]
     traefik-dashboard:
       rule: "Host(`traefik.{{ $d }}`)"
       service: api@internal
+      middlewares: [lan-only, authentik]
+    # Authentik forward-auth callback paths for the routers above that use `authentik`
+    # (one Proxy provider per host, forward_single, embedded outpost).
+    authentik-outpost:
+      rule: "(Host(`{{ $d }}`) || Host(`dozzle.{{ $d }}`) || Host(`budget.{{ $d }}`) || Host(`wiki.{{ $d }}`) || Host(`yt.{{ $d }}`) || Host(`pihole.{{ $d }}`) || Host(`traefik.{{ $d }}`)) && PathPrefix(`/outpost.goauthentik.io/`)"
+      service: authentik
+      priority: 1000
       middlewares: [lan-only]
 
   services:
@@ -228,13 +237,11 @@ http:
       loadBalancer: {servers: [{url: "http://{{ env "TRUENAS_IP" }}:30329"}]}
     healthchecks:
       loadBalancer: {servers: [{url: "http://{{ $media }}:8020"}]}
-    # The notebooks: static nginx on ghostbots (docker/notebooks)
-    pnpt:
-      loadBalancer: {servers: [{url: "http://{{ $bots }}:8071"}]}
+    # The lab notebook: static nginx on ghostbots (docker/notebooks). The study notebooks
+    # (pnpt, photo, ai) left this proxy on 2026-11-11: they have their own domain, served by
+    # Caddy on ghostbots (docker/caddy).
     lab-notebook:
       loadBalancer: {servers: [{url: "http://{{ $bots }}:8070"}]}
-    photo-notebook:
-      loadBalancer: {servers: [{url: "http://{{ $bots }}:8072"}]}
     syncthing:
       # Syncthing's GUI rejects unknown Host headers (DNS-rebinding guard): send the IP instead
       loadBalancer:

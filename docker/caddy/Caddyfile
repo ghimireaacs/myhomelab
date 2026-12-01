@@ -1,0 +1,57 @@
+# Study domain front door. STUDY_DOMAIN, ACME_EMAIL and CF_API_TOKEN come from the container
+# environment (see .env.example), so this file holds no real domain or address.
+{
+	email {$ACME_EMAIL}
+}
+
+*.{$STUDY_DOMAIN}, {$STUDY_DOMAIN} {
+	tls {
+		dns cloudflare {env.CF_API_TOKEN}
+		# Ask Cloudflare directly whether the challenge record is live, not the LAN resolver.
+		resolvers 1.1.1.1 1.0.0.1
+	}
+
+	# LAN, VPN and Docker networks only. Nothing is forwarded from the internet; this is the
+	# second lock, the same rule as Traefik's lan-only.
+	@outside not remote_ip private_ranges
+	abort @outside
+
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=15552000; includeSubDomains"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+
+	# One block per site: a host matcher and the backend's container name on the study network.
+	@pnpt host pnpt.{$STUDY_DOMAIN}
+	handle @pnpt {
+		reverse_proxy pnpt-notebook:80
+	}
+
+	@photo host photo.{$STUDY_DOMAIN}
+	handle @photo {
+		reverse_proxy photo-notebook:80
+	}
+
+	@edit host edit.{$STUDY_DOMAIN}
+	handle @edit {
+		reverse_proxy edit-notebook:80
+	}
+
+	@ai host ai.{$STUDY_DOMAIN}
+	handle @ai {
+		reverse_proxy ai-notebook:80
+	}
+
+	@sky host sky.{$STUDY_DOMAIN}
+	handle @sky {
+		reverse_proxy night-sky:8090
+	}
+
+	# The apex and any other name under the wildcard
+	handle {
+		respond "Not found" 404
+	}
+}

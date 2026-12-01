@@ -14,6 +14,11 @@ services:
     environment:
       - TZ=Australia/Sydney
       - MY_SECRET_TOKEN=${GLANCE_SECRET_TOKEN:?set GLANCE_SECRET_TOKEN in .env}
+      # Read-only keys used by the Pulse page (config/pulse.yml reads them as ${VAR})
+      - GLANCE_PBS_TOKEN=${GLANCE_PBS_TOKEN:-}
+      - GLANCE_HC_KEY=${GLANCE_HC_KEY:-}
+      - GLANCE_NTFY_TOKEN=${GLANCE_NTFY_TOKEN:-}
+      # Keys for private widgets go in docker-compose.override.yaml (gitignored)
     volumes:
       - ${GLANCE_CONFIG_PATH:?set GLANCE_CONFIG_PATH in .env}:/app/config
       - ${GLANCE_ASSETS_PATH:?set GLANCE_ASSETS_PATH in .env}:/app/assets
@@ -22,3 +27,11 @@ services:
       resources:
         limits:
           memory: 128M
+    networks: [default, monitoring]
+
+networks:
+  # Joins the monitoring stack's network so the Pulse page can reach prometheus:9090 and
+  # graphite:80 by name (Graphite's web API is not published on the host).
+  monitoring:
+    name: monitoring_default
+    external: true

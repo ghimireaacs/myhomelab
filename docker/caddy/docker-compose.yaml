@@ -1,0 +1,48 @@
+# Caddy: the reverse proxy for the study domain (ghostbots). It is separate from Traefik on
+# utility on purpose: the study notebooks have their own domain, their own certificate and their
+# own front door, so nothing here depends on the homelab proxy and nothing there routes to it.
+# One wildcard certificate (*.example.org) through Cloudflare DNS-01; no port is opened to the
+# internet and the DNS record points at a private address.
+#
+# Backends join the `study` network (created here) and are reached by container name.
+#   cp .env.example .env && docker compose up -d --build
+# After editing the Caddyfile:
+#   docker compose exec caddy caddy reload --config /etc/caddy/Caddyfile
+# To update Caddy: raise CADDY_VERSION below, then `docker compose up -d --build`.
+name: caddy
+
+services:
+  caddy:
+    build:
+      context: .
+      args:
+        CADDY_VERSION: 2.11.9
+        CLOUDFLARE_DNS_VERSION: v0.2.4
+    image: caddy-cloudflare:2.11.9
+    container_name: caddy
+    restart: unless-stopped
+    environment:
+      - TZ=Australia/Sydney
+      - STUDY_DOMAIN=${STUDY_DOMAIN:?set STUDY_DOMAIN in .env}
+      - ACME_EMAIL=${ACME_EMAIL:?set ACME_EMAIL in .env}
+      - CF_API_TOKEN=${CF_API_TOKEN:?set CF_API_TOKEN in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ${CADDY_DATA_PATH:?set CADDY_DATA_PATH in .env}/data:/data
+      - ${CADDY_DATA_PATH}/config:/config
+    networks:
+      - study
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:2019/config/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    mem_limit: 128m
+
+networks:
+  study:
+    name: study

@@ -1,0 +1,24 @@
+# One mail relay for every app in the lab (12 Nov 2026). Apps send plain SMTP to
+# <utility-ip>:25 without a password; the relay holds the one real mail login and
+# passes the mail on. It accepts mail only from the LAN, VPN and Docker networks
+# (10.201.0.0/16 is the Docker address pool set by baseline.yml).
+name: smtp-relay
+services:
+  smtp-relay:
+    image: boky/postfix:v4.4.0
+    container_name: smtp-relay
+    restart: unless-stopped
+    ports:
+      - "${RELAY_BIND:?set RELAY_BIND in .env}:25:587"
+    environment:
+      - RELAYHOST=${RELAYHOST:?set RELAYHOST in .env}
+      - RELAYHOST_USERNAME=${RELAYHOST_USERNAME:?set RELAYHOST_USERNAME in .env}
+      - RELAYHOST_PASSWORD=${RELAYHOST_PASSWORD:?set RELAYHOST_PASSWORD in .env}
+      - ALLOW_EMPTY_SENDER_DOMAINS=true
+      - POSTFIX_mynetworks=127.0.0.0/8 10.10.0.0/16 10.201.0.0/16 172.16.0.0/12 192.168.0.0/16
+      - POSTFIX_message_size_limit=26214400
+      - TZ=Australia/Sydney
+    deploy:
+      resources:
+        limits:
+          memory: 128M

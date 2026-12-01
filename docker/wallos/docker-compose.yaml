@@ -11,6 +11,17 @@ services:
       - "8092:80"
     environment:
       - TZ=Australia/Sydney
+      # Sign in with Authentik (homelab-admins). Password login stays on, no auto-created
+      # users; the owner's account is linked by oidc_sub (= Authentik username).
+      - OIDC_ENABLED=true
+      - OIDC_PROVIDER_NAME=Authentik
+      - OIDC_ISSUER=https://auth.${BASE_DOMAIN:?set BASE_DOMAIN in .env}/application/o/wallos/
+      - OIDC_CLIENT_ID=${WALLOS_OIDC_CLIENT_ID:?set WALLOS_OIDC_CLIENT_ID in .env}
+      - OIDC_CLIENT_SECRET=${WALLOS_OIDC_CLIENT_SECRET:?set WALLOS_OIDC_CLIENT_SECRET in .env}
+      - OIDC_REDIRECT_URL=https://wallos.${BASE_DOMAIN}/
+      - OIDC_USER_IDENTIFIER=sub
+      - OIDC_AUTO_CREATE_USER=false
+      - OIDC_DISABLE_PASSWORD_LOGIN=false
     volumes:
       - ${WALLOS_DATA_PATH:?set WALLOS_DATA_PATH in .env}/db:/var/www/html/db
       - ${WALLOS_DATA_PATH}/logos:/var/www/html/images/uploads/logos

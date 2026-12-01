@@ -24,6 +24,12 @@ services:
       - DEBUG=False
       # Alerts go to ntfy on a LAN address; Healthchecks blocks private IPs unless told otherwise
       - INTEGRATIONS_ALLOW_PRIVATE_IPS=True
+      # Mail through the lab relay (docker/smtp-relay): plain SMTP, no login, LAN only
+      - EMAIL_HOST=${MAIL_RELAY_HOST:?set MAIL_RELAY_HOST in .env}
+      - EMAIL_PORT=25
+      - EMAIL_USE_TLS=False
+      - EMAIL_USE_SSL=False
+      - DEFAULT_FROM_EMAIL=${MAIL_FROM_ADDRESS:?set MAIL_FROM_ADDRESS in .env}
       - TZ=Australia/Sydney
     volumes:
       - ${HC_DATA_PATH:?set HC_DATA_PATH in .env}:/data

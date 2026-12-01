@@ -254,6 +254,7 @@
             node-exporter:
               image: {{ agents.node_exporter }}
               container_name: node-exporter
+              mem_limit: 128m
               restart: unless-stopped
               pid: host
               ports: ["9100:9100"]
@@ -262,6 +263,7 @@
             cadvisor:
               image: {{ agents.cadvisor }}
               container_name: cadvisor
+              mem_limit: 768m
               restart: unless-stopped
               command: [--housekeeping_interval=30s, --docker_only=true]
               ports: ["8080:8080"]
@@ -273,6 +275,7 @@
             dozzle-agent:
               image: {{ agents.dozzle }}
               container_name: dozzle-agent
+              mem_limit: 128m
               restart: unless-stopped
               command: agent
               ports: ["7007:7007"]

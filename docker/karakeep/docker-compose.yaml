@@ -25,6 +25,13 @@ services:
       - INFERENCE_TEXT_MODEL=gemma3:12b
       - SMTP_PASSWORD=${KARAKEEP_SMTP_PASSWORD:-}
       - MAX_UPLOAD_GB=5
+      # Sign in with Authentik (homelab-admins). Password login stays on; no new sign-ups
+      # (password or OAuth). The owner's account is linked to the Authentik sub (= username).
+      - DISABLE_SIGNUPS=true
+      - OAUTH_PROVIDER_NAME=Authentik
+      - OAUTH_WELLKNOWN_URL=https://auth.${BASE_DOMAIN}/application/o/karakeep/.well-known/openid-configuration
+      - OAUTH_CLIENT_ID=${KARAKEEP_OAUTH_CLIENT_ID:?set KARAKEEP_OAUTH_CLIENT_ID in .env}
+      - OAUTH_CLIENT_SECRET=${KARAKEEP_OAUTH_CLIENT_SECRET:?set KARAKEEP_OAUTH_CLIENT_SECRET in .env}
     volumes:
       - ${KARAKEEP_DATA_PATH:?set KARAKEEP_DATA_PATH in .env}/web:/data
     depends_on: [meilisearch, chrome]

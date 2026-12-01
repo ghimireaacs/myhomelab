@@ -29,3 +29,31 @@ vms:
       Custom-built bots and services (2026-11-07): Discord bots, notifiers, the notebooks
       and other home-made stacks, gathered off utility, ghostgpu and Jarvis so the
       infrastructure VMs only run infrastructure and the bots run while Jarvis sleeps.
+  ghostpost:
+    vmid: 119
+    node: homeserver
+    template: 168
+    ip: 10.10.10.119
+    cores: 2
+    memory: 3072        # MB
+    disk: 40G
+    storage: local-lvm
+    tags: [docker, social]
+    description: >-
+      Social media scheduler (Postiz) on its own VM (2026-11-24). Reached from the
+      internet only through its own Cloudflare tunnel, so it is kept apart from the
+      LAN-only stacks on ghostbots and utility.
+  hermes:
+    vmid: 120
+    node: homeservertoo
+    template: 268
+    ip: 10.10.10.120
+    cores: 2
+    memory: 2048        # MB; the model runs at the provider, so the agent itself is light
+    disk: 24G
+    storage: local-lvm
+    tags: [agent, isolated]
+    description: >-
+      Hermes agent sandbox (2026-12-01). Untrusted by design: a Proxmox VM firewall
+      lets it reach the internet and nothing on the LAN except DNS, and only Jarvis
+      can SSH in. Holds no homelab credentials and no NAS mount.

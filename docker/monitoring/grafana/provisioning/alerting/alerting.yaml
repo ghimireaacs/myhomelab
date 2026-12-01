@@ -63,8 +63,8 @@ groups:
     execErrState: Error
     for: 5m
     annotations:
-      summary: High disk usage on {{ $labels.instance }}
-      description: '{{ $labels.mountpoint }} on {{ $labels.instance }} is at {{ printf
+      summary: High disk usage on {{ or $labels.host $labels.instance }}
+      description: '{{ $labels.mountpoint }} on {{ or $labels.host $labels.instance }} is at {{ printf
         "%.1f" $values.A.Value }}% — check and prune.'
     labels:
       severity: warning
@@ -157,8 +157,8 @@ groups:
     execErrState: Error
     for: 5m
     annotations:
-      summary: '{{ $labels.instance }} is down'
-      description: Prometheus target {{ $labels.instance }} (job {{ $labels.job }})
+      summary: '{{ or $labels.host $labels.instance }} is down'
+      description: Prometheus target {{ or $labels.host $labels.instance }} (job {{ $labels.job }})
         has been unreachable for 5m.
     labels:
       severity: critical
@@ -199,8 +199,8 @@ groups:
     execErrState: Error
     for: 10m
     annotations:
-      summary: High memory on {{ $labels.instance }}
-      description: '{{ $labels.instance }} memory is at {{ printf "%.1f" $values.A.Value
+      summary: High memory on {{ or $labels.host $labels.instance }}
+      description: '{{ or $labels.host $labels.instance }} memory is at {{ printf "%.1f" $values.A.Value
         }}%. homeserver normally runs 90%+; 99%+ for 10m means real exhaustion / OOM
         risk.'
     labels:
@@ -241,11 +241,184 @@ groups:
     execErrState: Error
     for: 5m
     annotations:
-      summary: '{{ $labels.mountpoint }} on {{ $labels.instance }} is read-only'
-      description: Filesystem {{ $labels.mountpoint }} on {{ $labels.instance }} flipped
+      summary: '{{ $labels.mountpoint }} on {{ or $labels.host $labels.instance }} is read-only'
+      description: Filesystem {{ $labels.mountpoint }} on {{ or $labels.host $labels.instance }} flipped
         read-only — usually a disk or NFS failure. Investigate now.
     labels:
       severity: critical
+    isPaused: false
+# Disk health from the smartmon textfile collector (Debian package
+# prometheus-node-exporter-collectors, timer every 15 min) on the Proxmox nodes and the PBS box.
+- orgId: 1
+  name: disk-health
+  folder: Homelab Alerts
+  interval: 5m
+  rules:
+  - uid: smart-unhealthy
+    title: SMART Health Failed
+    condition: B
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 3600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        expr: smartmon_device_smart_healthy
+        refId: A
+        instant: true
+    - refId: B
+      datasourceUid: '-100'
+      model:
+        type: threshold
+        refId: B
+        expression: A
+        conditions:
+        - evaluator:
+            type: lt
+            params:
+            - 1
+          operator:
+            type: and
+          query:
+            params:
+            - A
+          reducer:
+            type: last
+    noDataState: OK
+    execErrState: Error
+    for: 15m
+    annotations:
+      summary: '{{ $labels.disk }} on {{ $labels.host }} failed its SMART health check'
+      description: smartctl reports the overall health of {{ $labels.disk }} on {{ $labels.host }}
+        as failed. Replace the disk; check the last PBS backup of the guests on it first.
+    labels:
+      severity: critical
+    isPaused: false
+  - uid: ssd-life-low
+    title: SSD Life Low
+    condition: B
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 3600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        # Normalised value of attribute 202: life remaining. On Crucial drives the raw
+        # value is life used, so never alert on the raw value.
+        expr: smartmon_percent_lifetime_remain_value
+        refId: A
+        instant: true
+    - refId: B
+      datasourceUid: '-100'
+      model:
+        type: threshold
+        refId: B
+        expression: A
+        conditions:
+        - evaluator:
+            type: lt
+            params:
+            - 20
+          operator:
+            type: and
+          query:
+            params:
+            - A
+          reducer:
+            type: last
+    noDataState: OK
+    execErrState: Error
+    for: 1h
+    annotations:
+      summary: '{{ $labels.disk }} on {{ $labels.host }} has {{ $values.A.Value }}% life left'
+      description: SSD wear on {{ $labels.disk }} ({{ $labels.host }}) is below 20%. Order a
+        replacement before it reaches single digits.
+    labels:
+      severity: warning
+    isPaused: false
+  - uid: smart-errors-rising
+    title: SMART Error Counters Rising
+    condition: B
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 21600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        expr: delta({__name__=~"smartmon_(reallocated_sector_ct|reallocated_event_count|current_pending_sector|offline_uncorrectable|reported_uncorrect|program_fail_count|erase_fail_count|udma_crc_error_count)_raw_value"}[6h])
+        refId: A
+        instant: true
+    - refId: B
+      datasourceUid: '-100'
+      model:
+        type: threshold
+        refId: B
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0
+          operator:
+            type: and
+          query:
+            params:
+            - A
+          reducer:
+            type: last
+    noDataState: OK
+    execErrState: Error
+    for: 0s
+    annotations:
+      summary: 'SMART attribute {{ $labels.smart_id }} rising on {{ $labels.disk }} ({{ $labels.host }})'
+      description: An error counter on {{ $labels.disk }} grew by {{ $values.A.Value }} in 6h.
+        ID 199 (CRC) means cable or port; 5, 196-198 mean the disk itself is failing.
+    labels:
+      severity: warning
+    isPaused: false
+  - uid: smart-data-stale
+    title: SMART Data Stale
+    condition: B
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 3600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        expr: time() - max by (host) (smartmon_smartctl_run)
+        refId: A
+        instant: true
+    - refId: B
+      datasourceUid: '-100'
+      model:
+        type: threshold
+        refId: B
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 7200
+          operator:
+            type: and
+          query:
+            params:
+            - A
+          reducer:
+            type: last
+    noDataState: OK
+    execErrState: Error
+    for: 15m
+    annotations:
+      summary: No SMART reading from {{ $labels.host }} for over 2 hours
+      description: prometheus-node-exporter-smartmon.timer on {{ $labels.host }} has stopped
+        updating smartmon.prom, so disk alerts for that host are blind.
+    labels:
+      severity: warning
     isPaused: false
 deleteRules:
 # k8s-only rule, retired with the cluster (2026-11-02)

@@ -16,8 +16,22 @@ services:
       - VIKUNJA_DATABASE_TYPE=sqlite
       - VIKUNJA_DATABASE_PATH=/data/vikunja.db
       - VIKUNJA_FILES_BASEPATH=/data/files
+      # Mail through the lab relay (docker/smtp-relay): plain SMTP, no login, LAN only
+      - VIKUNJA_MAILER_ENABLED=true
+      - VIKUNJA_MAILER_HOST=${MAIL_RELAY_HOST:?set MAIL_RELAY_HOST in .env}
+      - VIKUNJA_MAILER_PORT=25
+      - VIKUNJA_MAILER_AUTHTYPE=plain
+      - VIKUNJA_MAILER_SKIPTLSVERIFY=true
+      - VIKUNJA_MAILER_FORCESSL=false
+      - VIKUNJA_MAILER_FROMEMAIL=${MAIL_FROM_ADDRESS:?set MAIL_FROM_ADDRESS in .env}
     volumes:
       - ${VIKUNJA_DATA_PATH:?set VIKUNJA_DATA_PATH in .env}:/data
+      # Sign in with Authentik (household group); local passwords stay on. The provider
+      # block lives in ${VIKUNJA_DATA_PATH}/config.yml (mode 600, holds the client secret,
+      # values from VIKUNJA_OIDC_* in .env) because Vikunja only takes YAML booleans for
+      # usernamefallback. Existing users are matched by username, never by
+      # email: the API user `claude` shares the owner's Authentik email.
+      - ${VIKUNJA_DATA_PATH}/config.yml:/etc/vikunja/config.yml:ro
     deploy:
       resources:
         limits:

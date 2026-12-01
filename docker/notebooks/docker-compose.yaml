@@ -1,6 +1,11 @@
 # The static notebooks (ghostbots): each one is a folder of built HTML on the NAS,
 # rebuilt with its own ./build.sh. Read-only mounts; nginx only serves them.
 #   cp .env.example .env && docker compose up -d
+#
+# Two front doors. The lab notebook belongs to the homelab: Traefik on utility routes to its
+# host port. The study notebooks (pnpt, photo, ai) belong to the study domain: they join the
+# `study` network and Caddy (docker/caddy, same VM) reaches them by container name, so they
+# publish no host port. Start the caddy stack first; it creates that network.
 name: notebooks
 
 x-site: &site
@@ -19,13 +24,30 @@ services:
   pnpt-notebook:
     <<: *site
     container_name: pnpt-notebook
-    ports: ["8071:80"]
     volumes:
       - ${PNPT_NOTEBOOK_SITE:?set PNPT_NOTEBOOK_SITE in .env}:/usr/share/nginx/html:ro
+    networks: [default, study]
 
   photo-notebook:
     <<: *site
     container_name: photo-notebook
-    ports: ["8072:80"]
     volumes:
       - ${PHOTO_NOTEBOOK_SITE:?set PHOTO_NOTEBOOK_SITE in .env}:/usr/share/nginx/html:ro
+    networks: [default, study]
+
+  ai-notebook:
+    <<: *site
+    container_name: ai-notebook
+    volumes:
+      - ${AI_NOTEBOOK_SITE:?set AI_NOTEBOOK_SITE in .env}:/usr/share/nginx/html:ro
+    networks: [default, study]
+
+  edit-notebook:
+    <<: *site
+    container_name: edit-notebook
+    volumes:
+      - ${EDIT_NOTEBOOK_SITE:?set EDIT_NOTEBOOK_SITE in .env}:/usr/share/nginx/html:ro
+    networks: [default, study]
+networks:
+  study:
+    external: true

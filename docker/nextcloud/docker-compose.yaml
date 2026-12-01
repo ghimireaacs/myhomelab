@@ -48,6 +48,8 @@ services:
       - ${NEXTCLOUD_APP_CONFIG}:/var/www/html/config
       - ${NEXTCLOUD_DATA_DIR}:/var/www/html/data
       - ${NEXTCLOUD_CUSTOM_DATA_DIR}:/var/www/html/custom_apps
+      # Paperless originals, read-only: each person's folder is shown to them as the external storage "Paperless"
+      - /home/ghost/ghostsilo/01_Documents/.paperless/media/documents/originals:/mnt/paperless:ro
 
 volumes:
   db:

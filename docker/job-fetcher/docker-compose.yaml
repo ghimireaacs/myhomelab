@@ -1,6 +1,7 @@
 services:
   job-fetcher:
     container_name: job-fetcher
+    mem_limit: 384m
     build:
       context: .
       dockerfile: Dockerfile

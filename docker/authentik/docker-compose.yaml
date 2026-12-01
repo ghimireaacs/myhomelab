@@ -26,7 +26,7 @@ services:
           memory: 512M
 
   server:
-    image: ghcr.io/goauthentik/server:2025.10.2
+    image: ghcr.io/goauthentik/server:2026.8.5
     container_name: authentik-server
     restart: unless-stopped
     command: server
@@ -42,6 +42,12 @@ services:
       AUTHENTIK_ERROR_REPORTING__ENABLED: "false"
       AUTHENTIK_WEB__WORKERS: "1"
       AUTHENTIK_WORKER__THREADS: "1"
+      # Mail goes through the lab's shared relay (docker/smtp-relay), no login needed
+      AUTHENTIK_EMAIL__HOST: ${MAIL_RELAY_HOST:-}
+      AUTHENTIK_EMAIL__PORT: "25"
+      AUTHENTIK_EMAIL__USE_TLS: "false"
+      AUTHENTIK_EMAIL__USE_SSL: "false"
+      AUTHENTIK_EMAIL__FROM: ${MAIL_FROM:-}
       TZ: Australia/Sydney
     ports:
       - "9000:9000"
@@ -54,7 +60,7 @@ services:
           memory: 768M
 
   worker:
-    image: ghcr.io/goauthentik/server:2025.10.2
+    image: ghcr.io/goauthentik/server:2026.8.5
     container_name: authentik-worker
     restart: unless-stopped
     command: worker

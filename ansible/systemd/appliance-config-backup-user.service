@@ -1,0 +1,12 @@
+# Nightly OPNsense + TrueNAS configuration export (scripts/appliance-config-backup.sh).
+#   cp appliance-config-backup-user.service ~/.config/systemd/user/appliance-config-backup.service
+#   cp appliance-config-backup-user.timer   ~/.config/systemd/user/appliance-config-backup.timer
+#   systemctl --user daemon-reload && systemctl --user enable --now appliance-config-backup.timer
+[Unit]
+Description=Export OPNsense and TrueNAS configuration to the NAS share
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart="%h/ghostsilo/99_System/Claude Codes/myhomelab/scripts/appliance-config-backup.sh"

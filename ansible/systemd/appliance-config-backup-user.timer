@@ -1,0 +1,10 @@
+[Unit]
+Description=Nightly appliance configuration export (before the 06:00 off-site run)
+
+[Timer]
+OnCalendar=*-*-* 05:15
+Persistent=true
+RandomizedDelaySec=120
+
+[Install]
+WantedBy=timers.target
